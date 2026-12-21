@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Karyaraya - App Prototype V7</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        ::-webkit-scrollbar { width: 0px; background: transparent; }
+        .pb-safe { padding-bottom: env(safe-area-inset-bottom, 16px); }
+        .view-section { display: none; animation: fadeIn 0.3s ease-in-out; }
+        .view-active { display: block; }
+        .modal { display: none; }
+        .modal-active { display: flex; animation: fadeIn 0.2s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes pulseRing {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 15px rgba(239, 68, 68, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+        .recording-pulse { animation: pulseRing 1.5s infinite; }
+    </style>
+</head>
+<body class="bg-gray-200 flex justify-center items-center h-screen m-0 font-sans">
+
+<div class="w-full max-w-md h-full sm:h-[800px] bg-gray-50 sm:rounded-[2.5rem] sm:border-[10px] sm:border-gray-900 overflow-hidden relative shadow-2xl flex flex-col">
+    
+    <!-- App Header -->
+    <header class="bg-orange-500 text-white px-6 py-5 flex justify-between items-center rounded-b-3xl shadow-md z-10 shrink-0">
+        <div onclick="switchTab('home')" class="font-bold text-xl tracking-wide flex items-center cursor-pointer">
+            <span class="w-9 h-9 bg-white rounded-xl inline-flex items-center justify-center mr-2.5 p-1 shadow-sm shrink-0">
+                <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEQAAABUCAYAAAA7xZEpAAAhTElEQVR4nM1ceZxcVZX+zrnv1dJV1Us66U5nXyAkBJBhDQh2MlHHUXCDbtkUxRFG82MciAgIWl2oCIqiAjIsIhjZumUTAVfSDQKRbWQNkISQztJreqmu9b1775k/XlV3JyQQSDLx/H7VVdW13fu9s37nvEfYiyIi1EJELSLh9Zee/Qtnw7pTtLVwqif8g2bObg0tS91ZH493l95O0tTE1NZm9uaa3k1ob365JJNM37/cvr789LbJ6188eXDrsLAFhUMOOBFHvrK2y06ob8Xhi1pnfXH5kygWIEkwpWD35rreSfYaINLapKi5zXTefOWnE3+577700ICGE3JgBSBYEgvXGo6Sg0w0BtRP/Xt23kE/POC8792bTCY5lUrtE1D2HiAAk3Lsmq98oqNmzcvHZ9yQJWYFKv+oQIQE1hpYreIOk51Yj/QHjjt57vLL75GmJrUvzIf3xpdKMskE2M7Hf7+fO7T1mCwRQKQCECwggAhABCJmB6EQZcn1eMtmsatfvAiOi5a2Ntkba3s32SuAAO0MAMU/3t9cLUWXwq7hkmawAECwVxGBQABrYbV2tIAkn4tDOUhh3/iRvQNIqsOICNOWzs/5+ZwQO8ygkqmM/wtAJNAWhnUjIaEJNavhFSFNUHtlbe8iexyQ1tYmRYCsXfHzRRPSA4cUcwUBiRUmizEHgrI9jNqFtUTxSlIz9r8PYoEDG/dqBNyZ7HFAml45UESEHHEGc/UzXlL1U7gyEnZCsAxrDARGpGwz5QWQuIAaDMWHQmdf/DAAoKV9n+Qje+8okAJEsOWua47Uq184Hd1bTkps7Z4mgwPIGcCGXQ3lMDEYVnSl6zh9sxfevd9P7zpFmkRRG/YJIM6e/DKRJBOlbM89v/xAZN1LN+lE9U0TPve1XxHRMyJyftfPvnWafXPtWbZr04eqilmnaDUKAksk4oejoFlzfwMIoakJaGvbk0vbZdmjGiLJRodSHbr7ivO/Xb/5lcu0E0E6HOuSmsm/dw9Z9Kuqfz/lKcCiv/33C3LtD50hXRtPrsgMzYsOdKO3dvpAYsWjsyYRjYgIEdE+Cbt7FhCAIMK9F3/+harejQvyVnQIEqpwXOQqEihWT/q7rZ92Q+3XkrcTkQc3hM1XX/Ipd92rF4xEK5+fe/nN/9XadLJq3of1zB4DRFpbFTU3281tNx5X8/SfHvMG+izALBYCMQbaqFhIkaquRjpeuznLoXtk/qG3TD/lay8ADBGtiGifFnbAnowygc2LWvPSmdFiFuQ4lh0FdojA7CAcogw7NpvLmNDmtVMrX3nmv/Dg7c/3/HfzUxt++q2PEJGRZHIvJYq7LnvEqZZs3nTK0AR14bLP5vIFWFKKgSA/Vxzk6mLZGkZ2OCs6mzFk01RlCosyEydPB4D2IMPdZ5UusKc0pKVFAUDo+qtPrvXSNb5AE2TUKxKNWaYtFKGHs2QNK5dYbamo7q645Kd3A8DifZR7jJc9A0gqZUVEycZ15/iZYQgJgQBiQjkHI2KwUrBFH2IsFMRErQgSE/7SQJyVJqh9FVnGy24DIhJUtpsfufOQWC59WM4zAisKpCBWgsoWCLJ2ZljPD0xIG/KiMXIPOvROQICmpt3fzR6Q3deQlqCyVav/8bG49QDFBgJYZojVCBAJ3IJ4PrT2gLBjQwoqXTNp87T/uLgdANDUuk99R1l2H5BUh4FywCNbP2m1BilF4oQhAsCYUe4DAHS+ACMGRGKjlTHQlBl3ElFuZWOj889gLsBuAlIigmTTygfmhbLDh+eMEbBSEgmDjAaBS2YTcB5+LhvYjzEqHUkIDjr8DgDoW1b3TwEGsNsaEpiL+/dHT6r2864FGTADygVbCzhOkPoJYHwNU/QAWBtlpkKk8tVZp371RQGouXnfMu3j5X0DIgCViKCwDPR8qZjJAMaydSKACAgShFsiMDN0Lg9rDUjEhh0WnlCzkogMGhv3CRG0M3n/GtLaygRI7z3XL67JD+9f8LUhbdhEouBiHqAg5BIHP+Hn8wAI4hkuhKKE+QcHvMeyZf805gLsDiBtbQAI8torZ4VyGSFmEUfBsgLls6NMGDHBeh7EaAg7NiyWhyuqN8w668KVAICmpn+K6FKW9wWIiBC1tZnNmzdN5KG+j2WNJbFW+fEqkJcvhdnAmZIQdL4AAYFYbDQeB02ecScRFeSfKLqU5f1pSEuLEoCc+248odYWK43jaHJcMolqONn0uNpFIEbDL+RBisAiKh2rMnLMh+4EALQv/qfSDuB9m0zKErHQ1u7TUSxAxJKJVQFOCOQVIcoJijommHwBxvcBgYk5DhUTtU/N/cyXXxSAifZNd+6d5D0DIskkUwq263+fnO2MDB6fLXoCY9nUTILK58DECHii4P1+PhdYj9HgcBg0Y87tsAZINu7zUn9H8n4WFXzmiQebqovDYWONEWIy8QTUSD8k5AbvIoL4GjpfAAjiGqMGnWiGPnvGAwD2Gav+bvLeAUmljIgwujc3+/k8yBoy8QSgPXA+BzADBLBi+MUirLEAkYkqJWbCpJWzFh7V1fr/VNlKMskrk43OysZGZ1fJp/dEEIkIE5Hd+Oi9h8RGBg/LGRFYrUzNRPBADwABShUuRKCzuUBTtCETTxDNXXCHyP0UNKE63s8e33l9ySS3A4z2dizp6NAUTBAEfqpj137vvWlIy2IGAOflp0+qtkUCwYgTgiSqoQb7IErBWgMwwRR9GE9DlCMhghqK1/RVnX/5IwTInjSXZDLJ0tqkBGBKpeySVEov6ejQCEfQteqPszf9+Jtfyv7ye7/partpMRB0Ft/p+96LhpRTddVz6RdP8rUBibCumwZ4HrhQAKIVILEgQSlVt2ClTDRS4WSnTL13AtFwqbLVuwNCoP7t3JLqsKlUyqYAAIyBgTUzTNuvj5ONG4+x+eyx9OtrFlZ6uXCFLmJ48n4VALVPuq73HYn1XQZEWluZmpvNpjuuPaqqkD4wZ6wFEWPaXDgb14KUAxEBhCDWQudyYCKwsZxLxGAXHvFrYAUWL6uT92MtIkJoa2Y0t8moKbCD/tf+Ns12/PmD8uba0/VFy5YkCiNx5XnwxcIToEDKh/EIufQCEctEpINJDOzQh+26hpQ6aapzzZmxQgbD1oqJJqwfCmejQ/0JhEJBMsYEU/CCytZxbJjBw1W1L+33+f9aJV/4OtEuVrZSjt0tLdTe3s4lrTJgB31/vXe+fe6JJXao/1Py88s/GC9m45zNIJsvYgRkSLEIEbOAhMUpEpPS3pyNT/1xDoC1SCYJqdT7B6TMqveJJOwFTSfl8nmwFaUb5mTV0IBW2oNxwwJjiMHwsnmICMhoG4pVMKbMvJ2IrCQbHaQ63tFcRITaFy9W1NGhEZDTAsCuF4nEVvzsRFn9zBfl9p9+uNr4IfE0CtpHHmSECBIKMYmo0SZ6edKAyMRJQvk1L88HsBYLF+7UbHZNQ9raWADbdeP3PzqxmJmYYzJSLCppmF7hrFsdsyCQCIEZYmyQezAL+74aClfkIyeedhdargOw2O4suowCEWiCFhHqAyYX7v3VNOf1Fz6tzmtuio9s3Z8yQ8hpgzQrDVYEYSaCggVovBWUq+2AiBC3kIPT1zcdAPDKdbsHSFtbM5pBsqVr45fY8wBtRCprQKEQUd8mIBSGiIBZQRcLEGNApGyFCx6snfLo9COO3xBMF749Vd8eiDfS6UmV1176tb6Lz2gy1s6I9nQlqsSHVygiJ2KEHcBxGCLOaDo8isO2+wz0qzS7NZIBb+48HqDr8WrHTnOgdwUkmUxycyplul98oZ5v++6H8gJYXysz/wBgoFdYF0nK/gMMP5eHcHBcbLyKeO6CW0XuoXY0MtCxDSDS2lRuX+rN6fREdU3yP9XFZyyrGemfXMzn4GkDw0rSrIwQMxErGh3JGrcnGY9FyWWWXyfACtjzPFB25DAR6xCRIezYq75rHtJSeo997N5P15JOaCLN0ShJ7ZQ3qXOtppJ2EADreTD5AojZuorUUFVNl3vedx8mQMY3ocpZIzW3mVeHpbb7yuWXuhec9lLNa898N9SzafJQvqhz5FoTigqUS0LsEMDbAkFjKIwHY1Ro/EPOWxGlvf27Xvn7PAByd2vrDvORXTCZlAUr8NYtZ9hcBiRWeYnaEa39DVWF3BxPOZZEGIqhMwUY7YFdZSPRChqpb7hz6hirrgFgZWOjQ6mUbhVRx171zXNCF55wUWK4b3ohV8CwozTYUQxxgolFKW2btlWCHcr4d4wDjig4oo6yMTJq6NknDgDw6qRXXtnh172jhpQr257HHpzrDnYflSnkbRQgPWHyy6pvc1XYYYCDUl+swMsETJn4PheUSzx11gMAaPGyOpFkkgXgJR0desuf2o5o/OZpf5v40pPXhfs2TR/xfF10XQGxQ2JHF0qjG5OdgCEAbMC7bKM9o/3CsR6Iy2BFMPkMAGDxwoU79CPvYjIBqy7Pd5xa7edDImQK1kImTdnsbu2ZX7AWzGB2FERrmIIHiBKlLWfgjkS+sHy1iACDNUyplCU3bDuvXH6Be+f1T8TXvbQok0lrjx0hxQ4zEZhEiKyICHkeYOVtWxwvpX5paZavBN9oxiXjPkMgZnHFgjPpBgA7jTQ7BWQcq+7I5o2nFvN5OKLdYrx60IGurygMVxgiCwlalLrolw+GDYOF6hr+3pBIbCUioXNu9F9b1TF7y/Lm30965Zkfoq8nlDGOsaIcsQYi1pDRJsKWEo4wwZJXP1W8yhqQ3W5V44AZe1Qe9RzXFQMF6ei4uVhighOpCAWvL97hvneuISVWfcs9Nx+d8LIH5gVGGQPMnt/DW97a33gFWBGypXTdFD1w2AGRBVfXkHPAQbcSke0Wqd/y8+8sr7nl8merN6z+xHB2RNtohRAzwbfG9TRViVXVlXFVrJrYMzh34Sr9kU/3q1n7aZUZFmEqZRNjm5dxphTsuOQ/qDQNW5o2kHKOLgKxQsbzUSgWjgQAvPrqe8xUSyrFb67+TAxafMVSdGNA3ZSt6tVn9vfZAYwlUgxdLMAUiwCTjYZdNTChrnPu+Vfc3nlNy7n8nyckK/q21OpCDiOhiCHXVUTahF123FglMvGavuGGKU858w6+pTB1jhv5yz3nqVWPJmR40BHHDQZbxQZAlBLXIGRu60SpDAAAEmxrYAEgwoW8cTNDgc717rjI26GGCECU6jArRRwZ3vrJXL5AIcdxvLoZa21/TzahPWXBgYUL4KVHINqABTYSCUNmz/nBhmtazpn4bPvPsWZ1bS5X0EUVFjEC5RWoKlbh5KfOemvg6CVfjV5/x0F1yRs+lRfF8duuvq3yxaeOlfRwGG6ISACyAhqv9iU4xgXd0de3d8JlCkoEVuULotyw4oaZKwGgffHiHerBDlEqzYuZrvt/fXTFY/c9ZYa3mkRFzOne/8hb3I1rjqkZ7l6QtSLBMSNkN3XDWguXCIUpMzL64KNaq55rP0tGho2BIjIW5PtIRFwuTJ6S9+cd/NP+5T+66iCiAQDYeO13vzLhhb/d6HdvhB+JGAKpt9Wj5ee0rQ8ZPbNiO7OCIEgQrTUxEiUVcQztt/DuhkuuOxOAV/IxbzObHfuQkrnQmy9+JlHMEAM0LE5WKqt6w7nh+TkRYWYCc9DR9zRgCdpYwPNilc8/dpZJD4p2HAW2EnPA0YkTeeTQox/0vnrpkZO/cdW3DiIauEHE3XzFeT+peeHxG4tbe40XjQmB1XiSehtUtjt8tN3jMZcrAMEqraUykVCZ2fOfHv548wlTvnPjKURUJCLZERg7+InSVwGAiOr+1umvVPVunOcwYWDK3CdQNal74prnT0prY5hIEQi53q3whrPgMpcqFuQqayNhUtbYeCKhMnUznsERH/puw5nnPQjtAQDWd3XNilx30U0TO9d+eCSbM8ZxFZugwRX4CgIJQciOLXOb1Y5/ImN/BSCjdVT7jlc/xRbmH/bd/zn/istSRDYgJ955hu3tGlKOLvfduCiRS8/zjNYWAGYvWIvN6z9Y8H2UG7ZWG5hiEezwWKmtHBhhcXJ5G5swQQ3OP+zqx39y1zENpy978I1ZXhgANj5816L4D5c9Xf36Cx8ezmS0VUqxDc4NEAq8g0DGptSoHFEwytcGXcHyjUpbIcPat5Uh1ynOO6Sz0HzW0oblV7a0EIkEJyW8ax/o7VGmRATxutVnVOgCRiw4Ha1MIxJDLN072ROxJJaJFfxCDmItyOEgiRICrNYx4ztmyjT0HXzssrnLr/yFvHidkkY41IHiprabl4Z+t+LecNdblSNOWCtFTrl0FxqXT5SOeZkRGcsugidC5eyVIESWxXJFvEL5sXoMTdvv+sKFV186g2hgZWOjQx0dGrtITG2jhOWR6h6RuL349LWJga66CCxtPeCIP5NXcCaseX5JmsOWQMzMyPX0QxeKIKUgBLDnm3jYVbkZ857zlp548cyTzvrzG+d+LDzvmj8UV4o4+3//v6+qePPVr/NgH4qsrKKgYCMpRVcqL6mcV8iogoxCNL6QJQJZqyOsnGJtHfIz512tDzv2jpkfbX4WkNHz/nYFiLJsqyHBeKX2f3nlCfU6X58R0bYirsz0/R9zHvvd8mKQIBMRYIoedL4AUlyKNdaG6ieqoQVHXDXyrZ9dchCRVwZj3d8fmxe74LSbJ/ZuOn54JG21csgZrV5pLHkoJeDlfGP0QI0HofQRK2Th5VEdq3CGGua+mTvqI2fNaP5yB3B1QJgFR/c9s/vb+ZCUBTFo05tfkFwGYcdxchXVr0ohb2pIqj12DErxys9mYY2BBcBGG7emltOHNn5t5iU/v2AhkS/JZGjeNX8ovnXfr5ZW3f7jVdUbXj1+KDuiRTmls83KQbPsH2jUVQTp+ph2lEEIbgQRMVFd4HDdZB78l8U3ZX905xEzmr/cUW5IEWDfbyNsFJByZfvWUytnhzODSzNFz0TDEZj6GQ9T5+tHOWxBygERB/Ni2VywlaJvIm5Ypecfdtncb/zg+mcPP9x97oYbHEqlvDfu+dWi+J9++2Co842atGVNxM5Y8lSOHCV4GLClm9AYWDLOlIgYJKKrXFflZ+y/vvCpz3980jd+fPZMokFpbVLjmlPvW8ZpSFDZhp/+Q1ONPxJiYhkUx7ezD3jRHehbnC36ABGTYpiiD13wQWAb1j4P1Tas2++Sn13WCqjDzz4bR5xzjv/iunX1iccfvj/cuyVadKOGiZxtD1lw6Lcp7kuOcixJoHEBhoSM0dXxuDMw9+CHB35671F1n/jiI9JklYjsMpu/64CUThyU7s7TitksYg4cL574mxrqr5sofrUvYgAQMQeOlAGy2kZjFaQWHHQrEZlJZ57p0jnn+C92d9fXXp+8v6qns77AyrBAlZPut2MyFj7ZlijhcdHFEiAQ4+oCxaurnd79PnDj5MtuOmE+Uf/KZNKhNpg92ScO+I7WVkWAbHpoxZGJ/MgHPN/4jqNABxz6R16/+t+sl0cQEAIiSBd9IOSKQ1YN1kzKJv7jvNukqUktue22wlt/aDu24YplT9dsWrMo62nDCM6ufHuNQIEmEJU4jLH7MfBI2NemikXZhhmZ7kOPP7fh0mvPESJIMslLUqnd6gDuSBwAaC+l6s5Lz54S1x5GiNSAiqblgEM2hp756+JsoSCiXEUUaIfVGsxkYlWVzsjkqXfNqp2+ERBsfOyPR4fuuvYPFVvWJ3JOSDNxiRnfLsmmsYcAtqtDRskeE7JGqZoJanD6nPu8j33+whnHLF4zLoLslWEbFhFakurQG4aGatRg3+nZQsEmKiKs66Y9yKufn1WjvZARGBIBU9DRF2sAYzkXiUPNP+QOQPDWfTcvjd39i/bIhjWJrBOyIHLGc1bj6b3gXF0pVbKlmx0XUYzRcbHKmzyzv/+oj51S/73bPjv9mMVrpCnINvfmKAWXT+1Qd/78U7W2MElbGD+agD166d3y2ksfM74XDHsQYLQPP5sFMdmwYs5UJDbZxSc98eoj9zRE2x9ZEe5eH/ErIkYBvE2o3An9RyWnSTIusmjfr3bZGZo5/5muU89dNPM/L7y71WglyeT/y6U0uO3VlIAIztauJvHyCIdD7oATe02mzt4SKgwfmzVWQGAQoLNZWK8IiLVRRwlXxP88b+FBxar2+++rHtjSkFchw+KocsjcSUE5KmMMR1CLkC7qmoqI2z/3kIcGf3T70oOPW7pOkkmnGTC7G053Vbi5DaZry5Y6ld7amM3lbSRWAdMwbQUe/d2R1QxllWMgAIzAG8kGdVXRJxEQLTjkkfWXnPWjKf2dR48UfM1Cquwky0JlH0LjfEcpLR/lu5jEEaMrqic4PQce84tffO+WTy4gGmltbVK0FxznOwIiAOGhX358QmEkJtq3aWGRxZ98BL1vnWa0B3IUEQe5h5/zIFDiaqv6VbTPrZlwSO2aF74xNDisCXAkOONwbNOjQJTLc4IQl/KMQH8Mk7AYE62d5PQccvy3Gi65ZllLkI3ukxl4JmLhzZ0nSTaLCCmVg3rWScR1RT7zwWzRE4AUKwVd8AAjIMCGRCAHHPKk+seTJ4TyI2KYGTa4DAaXBmZGs/ISOFLGZ5wpWQEihSIlElXO5hkLvj3zvO/9QBqtU4oie81xviMg3V1b6mmo/4MZz5dwNELO7Pm30gO//lyVn2MBm/KubNEDuw5IG85E4jY0/+CtzltrF+QC98KBGxhjeUcL19J92XmOmolAXLFW10/r6Zp/1NlzLr3meysbGx107NlE670Km7ZfNMfZ1ChXmcFoZY4+edbz/Naar+SH0hCxiolgPB9G+4CrbDyiyJsy9QnKDHXWWBO2NqgoiUb/YJSsJIyegCjjHlMpzXOUosK02eszF1x5F8RicUeHbU82KpHxXuj/V5jSfZ90vRzi06c52VkHnOc9eu+EiTB1BQsjxpIIgsrWagDGulVVoJmzf+lFE/cXY3EAYBBDuGQj29ZsJVqPxrjhklthBhfEovqVVYtq//szb2y45crPUShsl6Q6NBGJNDXtE2BYZdOHFhMT+jqnHXj+9HMvv9FuXvdRsNVwQlYAY7I566fTIEAcWKc/FM+El5z61zn/ccELfRManonHIhAFIyWVKPOaIuWKpJSMU7lOGdujYqY8sa3o6Zw88ak/3tV97mce7frh+akNG1ZPobY2QyXqb5yl7X1AbHZk4khV3bMzv/KdqwUgqYgPIxpxCMaNKaWkbioXClpIaxNzQqKrJzwwfcm/boJY2KkzbwjHYswFz4ilUUjKrYGyU5US5VU2o/GtBAK4KEqKg4O2ZtOaJZNeeuo7FZef/8LmK5dftk6kiprbDAGyMrnrw7e7BUgIIpIeHJHWVoVko/KOa/5JT/W0uyIN0waHJs9+LHPAkT9OhEJk8hq+EyZnwaG/BQTPnn2223n+lbdtqJ93a3U8HlLFPABYKtUq5fGwUUdKZbhKT0ruZpQzU4qzIDNcKOpwX9fE+pee/HbV10/6x6ZrvrPsDZHwklTAdbQCam8CQ/rSU6U759807Se/PfvZww93j3juOR8AJJ2eSBNq+zevemqi/sk3/pFY//rkgZlztyTufPzAOqJseZKPQhHZcMXyi2Ivr7osNtzr5kn5QkqBiEczd4xpx5juSykvoXFvKPPtJCzWhMU6KlGFwapJr2PKjPu8Q4+7Y8ZHTnoJsBCA2xsbua+uTvbk1SRY+wbsuAoADo/HRURIAKbKyv6X5/mhqUcc0a/nzH+4pm6CUvsvuKWeKNPe2KgolbIEQLwCzzz/+1cM/vsZH800zN5YEw65MUWsYBFwmlTytTLKmI9GYwFYRnVm7P8EElZOQbk2n82Y6t7OA+pff+6i2D03Ptt3yRfb3rj9hkZSrl3S0aGb29qMAPRuE8q7Ks5IvghEIqP/KOUA8nIyGToolfLeuLbl9Mn/2/GVzlkHPlpx2Y1XCU9htLSYsk0QIJJsdKjpS+2rn3tukf7ziq+it/vj4fTAYZXZIZXxPBFHGYAY5Xyl/MmSwZQu1wSAIWRLOYtAiBhQyGvYwkjWujYdiqe3nmy3bPjsxvOaVkYnTl6TnTTtHjr7wr+gOQAGrU28O+wZ9Zx3sjUVsTunfP+206XUw5Bk0qFUSq+7/boT65566IFsJP60+dHd/zqVKLezq7+0NjWNXQhFhN66/X+ODb/4REt4oPvD1X4WxYKHgogRZiBgEqicwZYLYirhNGZW2wUXgliIVVqrCmY4rDAQiUmxfuqjeuGRV8348jf/AL8IIBjdWrysTtDU+p7oAodYiRuNTRQRQjPJyhIYm363Ymn1g7fe7YUi6fTXf3zyPKJca2vrTi960tzWZkSE2lsWqyVEehbwBJT7kQ2/vfXw/P8+foo7sKWpOjc4UxWyyHsavrAVxRbCXIKYyo7XQkrc5rgWZfAaMaCM48qIiCUr4mSHnarNuaWFwZ6lfed+9vFc/czf3PLNH9y8hEgHI7GEVkBNSiZpcUvLu2bB1H/xGdaweqj++7ed2HneouiMq1fl31r1lwNrfv3jR8OZofotS0/59Jwzv/7AymTSeS+UnSSTjFRqdMJptUii8tqWE93ONz5DI4NLovmR2qjW0NqgGJiHFmISEJPIaPwZHb4dLZC2v2OAxMA3FA85LPEE+uK1z6O24XldN/mh3i9/c+URRMOj62pqUjjwQNkZnUD9l34hy4R1/Zfddtw8ovQGkZrYRac/Wduzfv7mf2n84bSvX3Fh+WJLuwrG9sC0t7fzko7y5xlvpIcmhVf87F/cvi2f4P7uD6l8bmEt+a4t5FDwNDSJEQQT2mUygcYVR+PNSkZjPIGYDJFFhWLlOC7yThhD4USX1DU8aWvq/kRf/fY904i2Bp8Do7WJtjcp6m35cm9V38ZJuYlTN+bqp1/HvZs+NDnX9/EtlTPuntpy0ynywWMctHeYnY0P7DIwpbMZ2prb0Ixx1ygLhbH+t7fMD6/+x7/zQO+Jarj/2JrCcBj5HPK+hQ8SctgKcVANMI+6mvK8IgfVw2gNJVYskVgymkMEdp0QrHIxHKvpLtRPX6GP/7dfzV7yqdWQkssDCMkkoaVFqCf5pYGKzjeqnUiEQpEIWDH6Js+9r3f51acsJNJ7oxQvg9N+XS+NaQ4AdrBh1co57t8eOp57Nn6OB/uPChVytVFdhAhgrIEBgxTBEpcC17g2uAAiNgjvpZ6PtUGvANYiIlChcASDiWpTqJv6IKbtf3N+7sIX5v3rCZvKl/Sg3u98qSf21mt1vhv2K1xCetq8Vd2X/M+HDyLygm7e3qfuyicEIdVhqTyyoFz0da+dUrh3xTHcvfkjKBRnqKH+w61yqsj4XnRkIAFVqpWCGTKIKZHXPK5nXHJHxARhJaxgGOLEIhEUIzGk2R3wI5XtxZkH3jLn1HOe/j/kYKShQq5s7wAAAABJRU5ErkJggg==" class="w-full h-full object-contain" alt="Logo Karyaraya">
+            </span>
+            Karyaraya
+        </div>
+        <button onclick="openModal('notif-modal'); document.getElementById('notif-badge').style.display='none';" class="relative p-1 hover:bg-orange-600 rounded-full transition">
+            <i class="fa-solid fa-bell text-xl"></i>
+            <span id="notif-badge" class="absolute top-0.5 right-0.5 bg-red-500 border-2 border-orange-500 w-3 h-3 rounded-full"></span>
+        </button>
+    </header>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden absolute top-20 left-1/2 transform -translate-x-1/2 bg-gray-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg z-50 flex items-center space-x-2 whitespace-nowrap">
+        <i class="fa-solid fa-circle-check text-green-400"></i>
+        <span id="toast-msg">Berhasil disimpan!</span>
+    </div>
+
+    <div class="flex-1 overflow-y-auto pb-28">
+
+        <!-- ================= HALAMAN 1: BERANDA ================= -->
+        <main id="view-home" class="view-section view-active px-6 pt-6">
+            
+            <div class="mb-6">
+                <h1 class="text-3xl font-extrabold text-gray-800 leading-tight mb-2">Semua orang memiliki pengalaman.</h1>
+                <p class="text-sm text-gray-600 leading-relaxed font-medium">Pengalaman berhargamu harus dihargai, ceritakan pada kami agar ada harganya.</p>
+            </div>
+
+            <!-- Banner Utama (Selaras Tema Oranye) -->
+            <div class="bg-gradient-to-br from-orange-500 via-orange-600 to-amber-500 rounded-3xl p-6 text-white shadow-xl shadow-orange-200/80 mb-8 relative overflow-hidden">
+                <div class="relative z-10">
+                    <span class="bg-white/20 text-white text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider mb-2 inline-block">100% Rahasia & Aman</span>
+                    <h3 class="font-bold text-xl mb-1">Punya Kisah Menarik?</h3>
+                    <p class="text-xs text-orange-100 mb-4">Ubah pengalaman hidupmu menjadi buku bernilai jual.</p>
+                    <div class="flex space-x-3">
+                        <button onclick="openStoryForm('voice')" class="flex-1 bg-white text-orange-600 py-2.5 rounded-xl font-bold text-xs shadow-md flex items-center justify-center hover:bg-orange-50 active:scale-95 transition">
+                            <i class="fa-solid fa-microphone mr-2 text-red-500"></i> Mari Mengobrol
+                        </button>
+                        <button onclick="openStoryForm('text')" class="flex-1 bg-gray-900/85 hover:bg-gray-900 text-white py-2.5 rounded-xl font-bold text-xs shadow-md flex items-center justify-center active:scale-95 transition">
+                            <i class="fa-solid fa-keyboard mr-2 text-orange-400"></i> Tulis Kisah
+                        </button>
+                    </div>
+                </div>
+                <i class="fa-solid fa-book-open absolute -bottom-6 -right-6 text-[100px] text-white opacity-15 transform rotate-12"></i>
+            </div>
+
+            <!-- Daftar Paket Jasa di Beranda -->
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="font-bold text-gray-800 text-lg">Pilih Paket Layanan</h3>
+                <span class="text-[11px] text-orange-600 font-semibold">Tap untuk detail</span>
+            </div>
+            
+            <!-- Paket 1 -->
+            <div onclick="openPackageDetail('novela')" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 mb-3 flex items-center hover:border-orange-300 active:scale-95 transition cursor-pointer">
+                <div class="w-12 h-12 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center text-xl mr-4 shrink-0"><i class="fa-solid fa-file-pen"></i></div>
+                <div class="flex-1">
+                    <h4 class="font-bold text-gray-800 text-sm mb-0.5">Paket Novela</h4>
+                    <p class="text-[11px] text-gray-500">Bagi Hasil Royalti (50:50)</p>
+                </div>
+                <div class="text-right">
+                    <div class="font-black text-orange-600 text-xs bg-orange-50 px-2.5 py-1 rounded-lg mb-1">Rp 75rb</div>
+                    <span class="text-[10px] text-gray-400">Detail <i class="fa-solid fa-chevron-right text-[8px]"></i></span>
+                </div>
+            </div>
+
+            <!-- Paket 2 -->
+            <div onclick="openPackageDetail('profesional')" class="bg-white rounded-2xl shadow-md border-2 border-orange-200 p-4 mb-3 flex items-center relative overflow-hidden hover:border-orange-400 active:scale-95 transition cursor-pointer">
+                <div class="absolute top-0 right-0 bg-orange-500 text-white text-[8px] font-bold px-2.5 py-0.5 rounded-bl-lg tracking-wider">POPULER</div>
+                <div class="w-12 h-12 bg-orange-50 text-orange-600 rounded-full flex items-center justify-center text-xl mr-4 shrink-0"><i class="fa-solid fa-award"></i></div>
+                <div class="flex-1">
+                    <h4 class="font-bold text-gray-800 text-sm mb-0.5">Profesional</h4>
+                    <p class="text-[11px] text-gray-500">Buku Utuh (Royalti 70%)</p>
+                </div>
+                <div class="text-right mt-2">
+                    <div class="font-black text-orange-600 text-xs bg-orange-50 px-2.5 py-1 rounded-lg mb-1">Rp 150rb</div>
+                    <span class="text-[10px] text-gray-400">Detail <i class="fa-solid fa-chevron-right text-[8px]"></i></span>
+                </div>
+            </div>
+
+            <!-- Paket 3 -->
+            <div onclick="openPackageDetail('sultan')" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 mb-4 flex items-center hover:border-orange-300 active:scale-95 transition cursor-pointer">
+                <div class="w-12 h-12 bg-yellow-50 text-yellow-600 rounded-full flex items-center justify-center text-xl mr-4 shrink-0"><i class="fa-solid fa-crown"></i></div>
+                <div class="flex-1">
+                    <h4 class="font-bold text-gray-800 text-sm mb-0.5">Paket Sultan</h4>
+                    <p class="text-[11px] text-gray-500">Hak Cipta Penuh (100%)</p>
+                </div>
+                <div class="text-right">
+                    <div class="font-black text-orange-600 text-xs bg-orange-50 px-2.5 py-1 rounded-lg mb-1">Rp 500rb</div>
+                    <span class="text-[10px] text-gray-400">Detail <i class="fa-solid fa-chevron-right text-[8px]"></i></span>
+                </div>
+            </div>
+        </main>
+
+        <!-- ================= HALAMAN 2: NASKAH AKTIF ================= -->
+        <main id="view-naskah" class="view-section px-6 pt-6">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-extrabold text-gray-800">Naskah Aktifmu</h2>
+                <button onclick="switchTab('add')" class="text-xs font-bold text-orange-600 bg-orange-50 px-3 py-1.5 rounded-full hover:bg-orange-100">+ Baru</button>
+            </div>
+            
+            <div id="naskah-list" class="space-y-4">
+                <!-- Naskah 1 -->
+                <div onclick="openNaskahDetail('draft')" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 hover:border-orange-300 cursor-pointer transition active:scale-98">
+                    <div class="flex justify-between items-start mb-3">
+                        <div class="pr-2">
+                            <h4 class="font-bold text-sm text-gray-800">Jejak Luka Masa Kecil (Penyintas Grooming)</h4>
+                            <p class="text-xs text-gray-500 mt-0.5">Paket Profesional • Nama Pena: <i>Senja Kelabu</i></p>
+                        </div>
+                        <span class="bg-yellow-100 text-yellow-700 text-[9px] font-bold px-2 py-1 rounded shrink-0">PROSES MENULIS</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-1.5 mb-1.5">
+                        <div class="bg-orange-500 h-1.5 rounded-full" style="width: 45%"></div>
+                    </div>
+                    <div class="flex justify-between items-center text-[10px] text-gray-500">
+                        <span>Klik untuk pantau progres</span>
+                        <span class="font-bold text-orange-600">45% Selesai</span>
+                    </div>
+                </div>
+
+                <!-- Naskah 2 -->
+                <div onclick="openNaskahDetail('published')" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 hover:border-green-300 cursor-pointer transition active:scale-98">
+                    <div class="flex justify-between items-start mb-3">
+                        <div class="pr-2">
+                            <h4 class="font-bold text-sm text-gray-800">Sembuh Dari Trauma: Kisah Penyintas</h4>
+                            <p class="text-xs text-gray-500 mt-0.5">Paket Novela • Terjual 10 Kopi</p>
+                        </div>
+                        <span class="bg-green-100 text-green-700 text-[9px] font-bold px-2 py-1 rounded shrink-0">SUDAH TERBIT</span>
+                    </div>
+                    <div class="flex justify-between items-center text-[10px] text-gray-500 mt-2 pt-2 border-t border-gray-50">
+                        <span><i class="fa-solid fa-check-circle text-green-500 mr-1"></i> Tersedia di Google Play Books</span>
+                        <span class="text-orange-600 font-semibold">Lihat Detail &rarr;</span>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- ================= HALAMAN 3: TAMBAH CERITA (FAB) ================= -->
+        <main id="view-add" class="view-section px-6 pt-6">
+            <h2 class="text-2xl font-extrabold text-gray-800 mb-2">Mulai Karya Barumu</h2>
+            <p class="text-sm text-gray-500 mb-6">Pilih metode yang paling nyaman buatmu menceritakan kisahmu.</p>
+            
+            <div class="space-y-4">
+                <!-- Option 1: Rekam -->
+                <div onclick="openStoryForm('voice')" class="bg-white border-2 border-orange-100 rounded-2xl p-5 flex items-center hover:border-orange-500 active:scale-95 transition cursor-pointer shadow-sm">
+                    <div class="w-16 h-16 bg-red-50 text-red-500 rounded-full flex items-center justify-center text-3xl mr-5 shrink-0"><i class="fa-solid fa-microphone-lines"></i></div>
+                    <div>
+                        <div class="flex items-center space-x-2 mb-1">
+                            <h3 class="font-bold text-lg text-gray-800">Mari Mengobrol</h3>
+                            <span class="bg-red-100 text-red-600 text-[9px] font-bold px-2 py-0.5 rounded-full">PRAKTIS</span>
+                        </div>
+                        <p class="text-xs text-gray-500 leading-relaxed">Kami siap mendengarkan kisahmu. Rekam suara atau jadwalkan obrolan santai.</p>
+                    </div>
+                </div>
+
+                <!-- Option 2: Tulis -->
+                <div onclick="openStoryForm('text')" class="bg-white border-2 border-gray-100 rounded-2xl p-5 flex items-center hover:border-orange-500 active:scale-95 transition cursor-pointer shadow-sm">
+                    <div class="w-16 h-16 bg-orange-50 text-orange-500 rounded-full flex items-center justify-center text-3xl mr-5 shrink-0"><i class="fa-solid fa-keyboard"></i></div>
+                    <div>
+                        <h3 class="font-bold text-lg text-gray-800 mb-1">Tulis Kisah</h3>
+                        <p class="text-xs text-gray-500 leading-relaxed">Tuliskan kisahmu pada kami. Ketik poin-poin cerita atau naskah kasarmu.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Jaminan Privasi -->
+            <div class="mt-8 bg-orange-50/70 border border-orange-100 rounded-2xl p-4 flex items-start space-x-3">
+                <i class="fa-solid fa-shield-halved text-orange-500 text-lg mt-0.5"></i>
+                <div>
+                    <h4 class="font-bold text-xs text-gray-800 mb-1">Dilindungi Perjanjian Kerahasiaan (NDA)</h4>
+                    <p class="text-[11px] text-gray-600 leading-relaxed">Identitas aslimu tidak akan pernah dipublikasikan tanpa izin. Semua nama tokoh dan lokasi dapat disamarkan.</p>
+                </div>
+            </div>
+        </main>
+
+        <!-- ================= HALAMAN 4: ROYALTI ================= -->
+        <main id="view-royalti" class="view-section px-6 pt-6">
+            <h2 class="text-2xl font-extrabold text-gray-800 mb-6">Laporan Royalti</h2>
+            
+            <div class="bg-gradient-to-br from-orange-500 to-amber-500 text-white rounded-3xl p-6 shadow-lg shadow-orange-200 mb-6 text-center">
+                <p class="text-orange-100 text-xs font-medium uppercase tracking-wider mb-1">Total Saldo Bisa Ditarik</p>
+                <h3 id="saldo-display" class="text-4xl font-black mb-4">Rp 1.250.000</h3>
+                <button onclick="openModal('withdraw-modal')" class="bg-white text-orange-600 w-full py-3 rounded-xl font-bold text-sm shadow-sm active:scale-95 transition hover:bg-orange-50">Tarik Dana Ke Rekening</button>
+            </div>
+
+            <h4 class="font-bold text-gray-800 mb-3">Riwayat Transaksi</h4>
+            <div id="royalti-history" class="space-y-3">
+                <div class="bg-white rounded-xl p-4 shadow-sm flex justify-between items-center border border-gray-100">
+                    <div>
+                        <p class="font-bold text-xs text-gray-800">E-Book: Sembuh Dari Trauma</p>
+                        <p class="text-[10px] text-gray-500 mt-0.5">Google Play Books • 10 Kopi Terjual</p>
+                    </div>
+                    <div class="text-green-600 font-bold text-sm">+ Rp 350.000</div>
+                </div>
+                <div class="bg-white rounded-xl p-4 shadow-sm flex justify-between items-center border border-gray-100">
+                    <div>
+                        <p class="font-bold text-xs text-gray-800">E-Book: Sembuh Dari Trauma</p>
+                        <p class="text-[10px] text-gray-500 mt-0.5">Google Play Books • 25 Kopi Terjual</p>
+                    </div>
+                    <div class="text-green-600 font-bold text-sm">+ Rp 900.000</div>
+                </div>
+            </div>
+        </main>
+
+        <!-- ================= HALAMAN 5: PROFIL ================= -->
+        <main id="view-profil" class="view-section px-6 pt-6 text-center">
+            <div class="w-24 h-24 bg-orange-100 text-orange-500 rounded-full flex items-center justify-center text-5xl mx-auto mb-3 border-4 border-white shadow-md"><i class="fa-solid fa-user-astronaut"></i></div>
+            <h2 id="profile-name-display" class="text-xl font-extrabold text-gray-800 mb-0.5">Penulis Hebat</h2>
+            <p id="profile-pen-display" class="text-xs font-semibold text-orange-600 mb-1">Nama Pena: Senja Kelabu</p>
+            <p id="profile-email-display" class="text-xs text-gray-500 mb-6">penulis@email.com</p>
+
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 text-left divide-y divide-gray-100 mb-6 overflow-hidden">
+                <div onclick="openModal('edit-profile-modal')" class="p-4 flex items-center justify-between text-gray-700 active:bg-gray-50 cursor-pointer hover:bg-gray-50 transition">
+                    <span class="text-sm font-medium"><i class="fa-solid fa-pen-to-square w-6 text-center mr-2 text-orange-500"></i> Edit Profil & Nama Pena</span>
+                    <i class="fa-solid fa-chevron-right text-gray-300 text-xs"></i>
+                </div>
+                <div onclick="openModal('kontrak-modal')" class="p-4 flex items-center justify-between text-gray-700 active:bg-gray-50 cursor-pointer hover:bg-gray-50 transition">
+                    <span class="text-sm font-medium"><i class="fa-solid fa-file-contract w-6 text-center mr-2 text-orange-500"></i> Kontrak & Perjanjian (NDA)</span>
+                    <i class="fa-solid fa-chevron-right text-gray-300 text-xs"></i>
+                </div>
+                <div onclick="openModal('support-modal')" class="p-4 flex items-center justify-between text-gray-700 active:bg-gray-50 cursor-pointer hover:bg-gray-50 transition">
+                    <span class="text-sm font-medium"><i class="fa-solid fa-headset w-6 text-center mr-2 text-orange-500"></i> Bantuan & Support</span>
+                    <i class="fa-solid fa-chevron-right text-gray-300 text-xs"></i>
+                </div>
+            </div>
+            
+            <button onclick="showToast('Sesi akun berhasil dikunci')" class="text-red-500 font-bold text-xs py-2.5 px-6 rounded-full border border-red-100 bg-red-50 hover:bg-red-100 transition">Keluar Akun</button>
+        </main>
+
+    </div>
+
+    <!-- Bottom Navigation Bar Interaktif -->
+    <nav class="bg-white border-t border-gray-100 absolute bottom-0 w-full px-6 py-2 flex justify-between items-end pb-safe shadow-[0_-10px_40px_-15px_rgba(0,0,0,0.1)] z-20">
+        <button onclick="switchTab('home')" class="nav-btn flex flex-col items-center py-2 text-orange-600 transition" id="nav-home">
+            <i class="fa-solid fa-house text-xl mb-1.5"></i>
+            <span class="text-[10px] font-bold tracking-wide">Beranda</span>
+        </button>
+        <button onclick="switchTab('naskah')" class="nav-btn flex flex-col items-center py-2 text-gray-400 hover:text-orange-500 transition" id="nav-naskah">
+            <i class="fa-solid fa-book-open text-xl mb-1.5"></i>
+            <span class="text-[10px] font-medium tracking-wide">Naskah</span>
+        </button>
+        <div class="relative -top-6">
+            <button onclick="switchTab('add')" class="bg-orange-500 text-white w-16 h-16 rounded-full shadow-xl shadow-orange-300 flex items-center justify-center text-2xl border-4 border-white active:scale-90 transition transform hover:bg-orange-600">
+                <i class="fa-solid fa-plus"></i>
+            </button>
+        </div>
+        <button onclick="switchTab('royalti')" class="nav-btn flex flex-col items-center py-2 text-gray-400 hover:text-orange-500 transition" id="nav-royalti">
+            <i class="fa-solid fa-chart-pie text-xl mb-1.5"></i>
+            <span class="text-[10px] font-medium tracking-wide">Royalti</span>
+        </button>
+        <button onclick="switchTab('profil')" class="nav-btn flex flex-col items-center py-2 text-gray-400 hover:text-orange-500 transition" id="nav-profil">
+            <i class="fa-solid fa-user text-xl mb-1.5"></i>
+            <span class="text-[10px] font-medium tracking-wide">Profil</span>
+        </button>
+    </nav>
+
+    <!-- ================= MODAL 1: DETAIL PAKET LAYANAN ================= -->
+    <div id="package-modal" class="modal fixed inset-0 bg-black bg-opacity-50 z-50 justify-center items-end sm:items-center pb-safe sm:pb-0">
+        <div class="bg-white w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl p-6">
+            <div class="flex justify-between items-center mb-4">
+                <span id="pkg-badge" class="bg-orange-100 text-orange-600 text-[10px] font-bold px-2.5 py-1 rounded-full">PAKET LAYANAN</span>
+                <button onclick="closeModal('package-modal')" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <h3 id="pkg-title" class="font-extrabold text-xl text-gray-800 mb-1">Paket Profesional</h3>
+            <p id="pkg-price" class="text-2xl font-black text-orange-600 mb-4">Rp 150.000</p>
+            
+            <div class="bg-gray-50 rounded-2xl p-4 mb-5 border border-gray-100">
+                <p class="text-xs font-bold text-gray-700 mb-2.5">Fasilitas yang didapatkan:</p>
+                <ul id="pkg-features" class="space-y-2 text-xs text-gray-600">
+                    <!-- Diisi lewat JS -->
+                </ul>
+            </div>
+
+            <button id="pkg-select-btn" class="w-full py-3.5 bg-orange-500 text-white font-bold text-sm rounded-xl shadow-md hover:bg-orange-600 active:scale-95 transition">Pilih Paket Ini</button>
+        </div>
+    </div>
+
+    <!-- ================= MODAL 2: FORM KIRIM CERITA (TEKS / SUARA) ================= -->
+    <div id="story-modal" class="modal fixed inset-0 bg-black bg-opacity-50 z-50 justify-center items-end sm:items-center pb-safe sm:pb-0">
+        <div class="bg-white w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl p-6 max-h-[90%] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h3 id="story-modal-title" class="font-extrabold text-lg text-gray-800">Tulis Kisahmu</h3>
+                <button onclick="stopRecording(); closeModal('story-modal')" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+
+            <!-- Input Umum -->
+            <div class="space-y-3 mb-4">
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">Judul / Topik Cerita</label>
+                    <input id="story-title-input" type="text" placeholder="Contoh: Perjuangan Bangkit dari Titik Nol" class="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:border-orange-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">Pilih Paket Penerbitan</label>
+                    <select id="story-package-select" class="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs bg-white focus:outline-none focus:border-orange-500">
+                        <option value="Paket Novela (Rp 75rb)">Paket Novela - Rp 75.000 (Royalti 50%)</option>
+                        <option value="Paket Profesional (Rp 150rb)" selected>Paket Profesional - Rp 150.000 (Royalti 70%)</option>
+                        <option value="Paket Sultan (Rp 500rb)">Paket Sultan - Rp 500.000 (Hak Cipta 100%)</option>
+                    </select>
+                </div>
+
+                <!-- Mode Tulis Teks -->
+                <div id="mode-text-area">
+                    <label class="block text-xs font-bold text-gray-700 mb-1">Garis Besar / Poin Cerita</label>
+                    <textarea id="story-content-input" rows="4" placeholder="Ceritakan kronologi, konflik utama, atau pesan yang ingin kamu sampaikan..." class="w-full border border-gray-200 rounded-xl p-3.5 text-xs focus:outline-none focus:border-orange-500"></textarea>
+                </div>
+
+                <!-- Mode Rekam Suara (Mari Mengobrol) -->
+                <div id="mode-voice-area" class="hidden bg-orange-50/60 border border-orange-100 rounded-2xl p-5 text-center">
+                    <p class="text-xs text-gray-600 mb-4">Tekan tombol mikrofon dan ceritakan kisahmu dengan santai. Tim penulis kami akan merangkainya.</p>
+                    <button id="record-btn" onclick="toggleRecording()" class="w-16 h-16 rounded-full bg-red-500 text-white text-2xl shadow-lg mx-auto flex items-center justify-center transition">
+                        <i id="record-icon" class="fa-solid fa-microphone"></i>
+                    </button>
+                    <p id="record-status" class="text-xs font-bold text-gray-700 mt-3">Ketuk untuk mulai merekam</p>
+                    <p id="record-timer" class="text-sm font-mono font-bold text-red-500 mt-1">00:00</p>
+                </div>
+
+                <label class="flex items-center space-x-2 text-xs text-gray-600 pt-1">
+                    <input type="checkbox" checked class="accent-orange-500 rounded">
+                    <span>Samarkan nama asli & lokasi (Anonim)</span>
+                </label>
+            </div>
+
+            <button onclick="submitNewStory()" class="w-full py-3.5 bg-orange-500 text-white font-bold text-sm rounded-xl shadow-md hover:bg-orange-600 active:scale-95 transition">Kirim ke Tim Penulis</button>
+        </div>
+    </div>
+
+    <!-- ================= MODAL 3: DETAIL PROGRES NASKAH ================= -->
+    <div id="naskah-detail-modal" class="modal fixed inset-0 bg-black bg-opacity-50 z-50 justify-center items-end sm:items-center pb-safe sm:pb-0">
+        <div class="bg-white w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="font-extrabold text-lg text-gray-800">Status & Progres Naskah</h3>
+                <button onclick="closeModal('naskah-detail-modal')" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div id="naskah-detail-body" class="text-xs text-gray-600 space-y-3 mb-5">
+                <!-- Diisi lewat JS -->
+            </div>
+            <button onclick="closeModal('naskah-detail-modal')" class="w-full py-3 bg-orange-500 text-white font-bold text-sm rounded-xl">Tutup</button>
+        </div>
+    </div>
+
+    <!-- ================= MODAL 4: PENARIKAN DANA ================= -->
+    <div id="withdraw-modal" class="modal fixed inset-0 bg-black bg-opacity-50 z-50 justify-center items-end sm:items-center pb-safe sm:pb-0">
+        <div class="bg-white w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="font-bold text-lg text-gray-800">Tarik Dana Royalti</h3>
+                <button onclick="closeModal('withdraw-modal')" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <p class="text-xs text-gray-500 mb-3">1. Pilih Metode Pencairan:</p>
+            <div class="grid grid-cols-3 gap-2 mb-4">
+                <button onclick="selectWithdrawMethod(this, 'DANA')" class="wd-method border-2 border-orange-500 bg-orange-50 rounded-xl p-2.5 text-center transition">
+                    <div class="font-black text-xs text-blue-600">DANA</div>
+                </button>
+                <button onclick="selectWithdrawMethod(this, 'OVO')" class="wd-method border border-gray-200 rounded-xl p-2.5 text-center transition">
+                    <div class="font-black text-xs text-purple-600">OVO</div>
+                </button>
+                <button onclick="selectWithdrawMethod(this, 'Bank BCA')" class="wd-method border border-gray-200 rounded-xl p-2.5 text-center transition">
+                    <div class="font-black text-xs text-gray-700">BANK</div>
+                </button>
+            </div>
+
+            <div class="space-y-3 mb-5">
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">Nomor HP / Rekening Tujuan</label>
+                    <input id="wd-account" type="text" value="0812-3456-7890" class="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:border-orange-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">Nominal Penarikan (Rp)</label>
+                    <input id="wd-amount" type="number" value="250000" min="50000" max="1250000" class="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs font-bold focus:outline-none focus:border-orange-500">
+                </div>
+            </div>
+
+            <div class="flex space-x-2">
+                <button onclick="closeModal('withdraw-modal')" class="w-1/3 py-3 bg-gray-100 text-gray-600 font-bold text-xs rounded-xl">Batal</button>
+                <button onclick="processWithdraw()" class="w-2/3 py-3 bg-orange-500 text-white font-bold text-xs rounded-xl shadow-md hover:bg-orange-600">Konfirmasi Tarik</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL 5: KONTRAK & PERJANJIAN ================= -->
+    <div id="kontrak-modal" class="modal fixed inset-0 bg-black bg-opacity-50 z-50 justify-center items-end sm:items-center pb-safe sm:pb-0">
+        <div class="bg-white w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl p-6 h-[80%] sm:h-auto flex flex-col">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="font-bold text-lg">Kontrak Kerjasama</h3>
+                <button onclick="closeModal('kontrak-modal')" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            
+            <div class="flex-1 overflow-y-auto bg-gray-50 rounded-xl p-4 mb-4 border border-gray-200 text-xs text-gray-600 leading-relaxed max-h-80">
+                <h4 class="font-bold text-gray-800 text-sm mb-2 text-center">SURAT PERJANJIAN KERJASAMA PENERBITAN DIGITAL (NDA)</h4>
+                <p class="mb-2">Perjanjian ini disepakati antara pihak Agensi Karyaraya (Pihak Pertama) dan Klien Pemilik Cerita (Pihak Kedua).</p>
+                
+                <h5 class="font-bold text-gray-800 mt-3 mb-1">Pasal 1: Hak Cipta & Anonimitas</h5>
+                <p class="mb-2">1. Pihak Pertama menjamin kerahasiaan identitas asli Pihak Kedua. Semua nama tokoh dan lokasi akan disamarkan menggunakan pseudonim.<br>
+                2. Hak moral cerita tetap milik Pihak Kedua, sementara hak distribusi komersial dipegang oleh Pihak Pertama selama masa kontrak.</p>
+
+                <h5 class="font-bold text-gray-800 mt-3 mb-1">Pasal 2: Pembagian Royalti</h5>
+                <p class="mb-2">Pembagian keuntungan dari laba bersih (setelah dipotong biaya platform seperti Google Play Books/Amazon) akan dibagikan sesuai dengan paket yang dipilih di awal kesepakatan.</p>
+
+                <h5 class="font-bold text-gray-800 mt-3 mb-1">Pasal 3: Perlindungan Hukum</h5>
+                <p>Pihak Kedua menyatakan bahwa cerita yang dikirimkan tidak mengandung unsur pencemaran nama baik, fitnah, atau pelanggaran hukum pidana yang berlaku di Indonesia.</p>
+            </div>
+            
+            <button onclick="closeModal('kontrak-modal')" class="w-full py-3 bg-orange-500 text-white font-bold rounded-xl active:scale-95 transition hover:bg-orange-600">Tutup Dokumen</button>
+        </div>
+    </div>
+
+    <!-- ================= MODAL 6: NOTIFIKASI ================= -->
+    <div id="notif-modal" class="modal fixed inset-0 bg-black bg-opacity-50 z-50 justify-center items-end sm:items-center pb-safe sm:pb-0">
+        <div class="bg-white w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="font-bold text-lg text-gray-800">Notifikasi</h3>
+                <button onclick="closeModal('notif-modal')" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div class="space-y-3 mb-5">
+                <div class="p-3 bg-orange-50 rounded-xl border border-orange-100">
+                    <p class="text-xs font-bold text-gray-800">Progres Bab 3 Selesai!</p>
+                    <p class="text-[11px] text-gray-600 mt-0.5">Ghostwriter telah menyelesaikan 45% naskah "Jejak Luka Masa Kecil".</p>
+                </div>
+                <div class="p-3 bg-gray-50 rounded-xl border border-gray-100">
+                    <p class="text-xs font-bold text-gray-800">Royalti Masuk +Rp 350.000</p>
+                    <p class="text-[11px] text-gray-600 mt-0.5">Penjualan 10 kopi e-book di Google Play Books telah dikonfirmasi.</p>
+                </div>
+            </div>
+            <button onclick="closeModal('notif-modal')" class="w-full py-2.5 bg-gray-100 text-gray-700 font-bold text-xs rounded-xl">Tutup</button>
+        </div>
+    </div>
+
+    <!-- ================= MODAL 7: EDIT PROFIL & SUPPORT ================= -->
+    <div id="edit-profile-modal" class="modal fixed inset-0 bg-black bg-opacity-50 z-50 justify-center items-end sm:items-center pb-safe sm:pb-0">
+        <div class="bg-white w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="font-bold text-lg text-gray-800">Edit Profil</h3>
+                <button onclick="closeModal('edit-profile-modal')" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div class="space-y-3 mb-5">
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">Nama Akun</label>
+                    <input id="input-prof-name" type="text" value="Penulis Hebat" class="w-full border border-gray-200 rounded-xl px-3.5 py-2 text-xs">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">Nama Pena (Pseudonim)</label>
+                    <input id="input-prof-pen" type="text" value="Senja Kelabu" class="w-full border border-gray-200 rounded-xl px-3.5 py-2 text-xs">
+                </div>
+            </div>
+            <button onclick="saveProfile()" class="w-full py-3 bg-orange-500 text-white font-bold text-xs rounded-xl">Simpan Perubahan</button>
+        </div>
+    </div>
+
+    <div id="support-modal" class="modal fixed inset-0 bg-black bg-opacity-50 z-50 justify-center items-end sm:items-center pb-safe sm:pb-0">
+        <div class="bg-white w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl p-6 text-center">
+            <div class="w-14 h-14 bg-green-100 text-green-600 rounded-full flex items-center justify-center text-2xl mx-auto mb-3"><i class="fa-brands fa-whatsapp"></i></div>
+            <h3 class="font-bold text-lg text-gray-800 mb-1">Butuh Bantuan Editor?</h3>
+            <p class="text-xs text-gray-500 mb-5">Tim pendamping Karyaraya siap membantu konsultasi naskah dan kontrak setiap hari pukul 08.00 - 21.00 WIB.</p>
+            <button onclick="closeModal('support-modal'); showToast('Menghubungkan ke WhatsApp Admin...')" class="w-full py-3 bg-green-500 text-white font-bold text-xs rounded-xl mb-2">Chat WhatsApp Admin</button>
+            <button onclick="closeModal('support-modal')" class="w-full py-2.5 bg-gray-100 text-gray-600 font-bold text-xs rounded-xl">Tutup</button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    let currentSaldo = 1250000;
+    let selectedWithdrawMethod = 'DANA';
+    let isRecording = false;
+    let recordSeconds = 0;
+    let recordInterval = null;
+    let currentStoryMode = 'text';
+
+    const packagesData = {
+        novela: {
+            badge: 'PAKET HEMAT',
+            title: 'Paket Novela',
+            price: 'Rp 75.000',
+            selectValue: 'Paket Novela (Rp 75rb)',
+            features: [
+                'Panjang naskah 40 - 60 halaman (Novela)',
+                '1x Sesi wawancara atau input poin cerita',
+                'Desain sampul e-book standar',
+                'Terbit di Google Play Books',
+                'Bagi hasil royalti 50% Penulis : 50% Karyaraya'
+            ]
+        },
+        profesional: {
+            badge: 'PALING POPULER',
+            title: 'Paket Profesional',
+            price: 'Rp 150.000',
+            selectValue: 'Paket Profesional (Rp 150rb)',
+            features: [
+                'Buku utuh 100 - 150 halaman + Proofreading',
+                'Wawancara mendalam dengan Ghostwriter',
+                'Desain sampul eksklusif + Pengurusan QRCBN/ISBN',
+                'Distribusi ke Google Play Books & Gramedia Digital',
+                'Bagi hasil royalti 70% Penulis : 30% Karyaraya'
+            ]
+        },
+        sultan: {
+            badge: 'HAK CIPTA PENUH',
+            title: 'Paket Sultan',
+            price: 'Rp 500.000',
+            selectValue: 'Paket Sultan (Rp 500rb)',
+            features: [
+                'Buku premium 150 - 250 halaman (Prioritas Utama)',
+                'Revisi naskah sepuasnya hingga terbit',
+                'Hak Cipta & Royalti 100% milik Penulis',
+                'Bonus versi cetak (5 eksemplar dikirim ke alamatmu)',
+                'Konsultasi personal branding penulis'
+            ]
+        }
+    };
+
+    function switchTab(tabId) {
+        document.querySelectorAll('.view-section').forEach(view => view.classList.remove('view-active'));
+        document.getElementById('view-' + tabId).classList.add('view-active');
+
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            btn.classList.remove('text-orange-600');
+            btn.classList.add('text-gray-400');
+            btn.querySelector('span').classList.remove('font-bold');
+            btn.querySelector('span').classList.add('font-medium');
+        });
+
+        if (tabId !== 'add') {
+            const activeNav = document.getElementById('nav-' + tabId);
+            activeNav.classList.remove('text-gray-400');
+            activeNav.classList.add('text-orange-600');
+            activeNav.querySelector('span').classList.remove('font-medium');
+            activeNav.querySelector('span').classList.add('font-bold');
+        }
+    }
+
+    function openModal(modalId) {
+        document.getElementById(modalId).classList.add('modal-active');
+    }
+
+    function closeModal(modalId) {
+        document.getElementById(modalId).classList.remove('modal-active');
+    }
+
+    function showToast(msg) {
+        const toast = document.getElementById('toast');
+        document.getElementById('toast-msg').innerText = msg;
+        toast.classList.remove('hidden');
+        setTimeout(() => toast.classList.add('hidden'), 2800);
+    }
+
+    function openPackageDetail(pkgKey) {
+        const pkg = packagesData[pkgKey];
+        document.getElementById('pkg-badge').innerText = pkg.badge;
+        document.getElementById('pkg-title').innerText = pkg.title;
+        document.getElementById('pkg-price').innerText = pkg.price;
+        
+        const list = document.getElementById('pkg-features');
+        list.innerHTML = pkg.features.map(f => `<li class="flex items-start"><i class="fa-solid fa-check text-green-500 mr-2 mt-0.5"></i><span>${f}</span></li>`).join('');
+
+        document.getElementById('pkg-select-btn').onclick = function() {
+            closeModal('package-modal');
+            openStoryForm('text', pkg.selectValue);
+        };
+        openModal('package-modal');
+    }
+
+    function openStoryForm(mode, preselectedPkg = null) {
+        currentStoryMode = mode;
+        document.getElementById('story-modal-title').innerText = mode === 'voice' ? 'Mari Mengobrol (Rekam Kisah)' : 'Tulis Kisahmu';
+        
+        if (mode === 'voice') {
+            document.getElementById('mode-text-area').classList.add('hidden');
+            document.getElementById('mode-voice-area').classList.remove('hidden');
+        } else {
+            document.getElementById('mode-voice-area').classList.add('hidden');
+            document.getElementById('mode-text-area').classList.remove('hidden');
+        }
+
+        if (preselectedPkg) {
+            document.getElementById('story-package-select').value = preselectedPkg;
+        }
+        openModal('story-modal');
+    }
+
+    function toggleRecording() {
+        const btn = document.getElementById('record-btn');
+        const icon = document.getElementById('record-icon');
+        const status = document.getElementById('record-status');
+        const timer = document.getElementById('record-timer');
+
+        if (!isRecording) {
+            isRecording = true;
+            btn.classList.add('recording-pulse');
+            icon.className = 'fa-solid fa-stop';
+            status.innerText = 'Sedang merekam ceritamu...';
+            recordInterval = setInterval(() => {
+                recordSeconds++;
+                const mins = String(Math.floor(recordSeconds / 60)).padStart(2, '0');
+                const secs = String(recordSeconds % 60).padStart(2, '0');
+                timer.innerText = `${mins}:${secs}`;
+            }, 1000);
+        } else {
+            stopRecording();
+            status.innerText = 'Rekaman suara siap dikirim!';
+        }
+    }
+
+    function stopRecording() {
+        isRecording = false;
+        clearInterval(recordInterval);
+        document.getElementById('record-btn').classList.remove('recording-pulse');
+        document.getElementById('record-icon').className = 'fa-solid fa-microphone';
+    }
+
+    function submitNewStory() {
+        const titleInput = document.getElementById('story-title-input').value.trim();
+        const pkgValue = document.getElementById('story-package-select').value;
+        const finalTitle = titleInput || (currentStoryMode === 'voice' ? 'Kisah Rekaman Suara Baru' : 'Kisah Pengalaman Hidup Baru');
+
+        stopRecording();
+        recordSeconds = 0;
+        document.getElementById('record-timer').innerText = '00:00';
+        document.getElementById('record-status').innerText = 'Ketuk untuk mulai merekam';
+        document.getElementById('story-title-input').value = '';
+        document.getElementById('story-content-input').value = '';
+
+        const newCard = `
+            <div onclick="openNaskahDetail('new')" class="bg-white rounded-2xl shadow-sm border-2 border-orange-200 p-4 cursor-pointer transition">
+                <div class="flex justify-between items-start mb-3">
+                    <div class="pr-2">
+                        <h4 class="font-bold text-sm text-gray-800">${finalTitle}</h4>
+                        <p class="text-xs text-gray-500 mt-0.5">${pkgValue}</p>
+                    </div>
+                    <span class="bg-orange-100 text-orange-700 text-[9px] font-bold px-2 py-1 rounded shrink-0">BARU MASUK</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-1.5 mb-1.5">
+                    <div class="bg-orange-500 h-1.5 rounded-full" style="width: 10%"></div>
+                </div>
+                <div class="flex justify-between items-center text-[10px] text-gray-500">
+                    <span>Menunggu review editor</span>
+                    <span class="font-bold text-orange-600">10% Selesai</span>
+                </div>
+            </div>
+        `;
+        document.getElementById('naskah-list').insertAdjacentHTML('afterbegin', newCard);
+
+        closeModal('story-modal');
+        switchTab('naskah');
+        showToast('Kisah berhasil dikirim ke tim penulis!');
+    }
+
+    function openNaskahDetail(type) {
+        const body = document.getElementById('naskah-detail-body');
+        if (type === 'published') {
+            body.innerHTML = `
+                <div class="bg-green-50 p-3.5 rounded-xl border border-green-100">
+                    <h4 class="font-bold text-gray-800 text-sm mb-1">Sembuh Dari Trauma: Kisah Penyintas</h4>
+                    <p class="text-green-700 font-semibold">Status: Terbit & Aktif Dijual</p>
+                </div>
+                <p><strong>Platform:</strong> Google Play Books</p>
+                <p><strong>Harga Jual E-Book:</strong> Rp 70.000 / kopi</p>
+                <p><strong>Total Terjual:</strong> 35 Kopi (Royalti 50%)</p>
+            `;
+        } else {
+            body.innerHTML = `
+                <div class="bg-orange-50 p-3.5 rounded-xl border border-orange-100 mb-3">
+                    <h4 class="font-bold text-gray-800 text-sm mb-1">Timeline Pengerjaan Naskah</h4>
+                    <p class="text-orange-700">Estimasi selesai: 7 hari kerja</p>
+                </div>
+                <div class="space-y-2.5 pl-2 border-l-2 border-orange-500">
+                    <div><p class="font-bold text-gray-800">1. Pengumpulan Cerita & NDA (Selesai)</p><p class="text-[11px] text-gray-500">Data tokoh sudah disamarkan.</p></div>
+                    <div><p class="font-bold text-orange-600">2. Penulisan Draft oleh Ghostwriter (Berjalan)</p><p class="text-[11px] text-gray-500">Penyusunan alur cerita & bab.</p></div>
+                    <div><p class="font-bold text-gray-400">3. Editing, Sampul & Publikasi</p><p class="text-[11px] text-gray-400">Menunggu tahap penulisan selesai.</p></div>
+                </div>
+            `;
+        }
+        openModal('naskah-detail-modal');
+    }
+
+    function selectWithdrawMethod(el, method) {
+        selectedWithdrawMethod = method;
+        document.querySelectorAll('.wd-method').forEach(b => {
+            b.classList.remove('border-2', 'border-orange-500', 'bg-orange-50');
+            b.classList.add('border', 'border-gray-200');
+        });
+        el.classList.remove('border', 'border-gray-200');
+        el.classList.add('border-2', 'border-orange-500', 'bg-orange-50');
+    }
+
+    function processWithdraw() {
+        const amount = parseInt(document.getElementById('wd-amount').value);
+        if (isNaN(amount) || amount < 50000 || amount > currentSaldo) {
+            showToast('Nominal tidak valid atau saldo kurang');
+            return;
+        }
+        currentSaldo -= amount;
+        document.getElementById('saldo-display').innerText = 'Rp ' + currentSaldo.toLocaleString('id-ID');
+
+        const historyItem = `
+            <div class="bg-white rounded-xl p-4 shadow-sm flex justify-between items-center border border-gray-100">
+                <div>
+                    <p class="font-bold text-xs text-gray-800">Penarikan Dana (${selectedWithdrawMethod})</p>
+                    <p class="text-[10px] text-gray-500 mt-0.5">Diproses hari ini</p>
+                </div>
+                <div class="text-red-500 font-bold text-sm">- Rp ${amount.toLocaleString('id-ID')}</div>
+            </div>
+        `;
+        document.getElementById('royalti-history').insertAdjacentHTML('afterbegin', historyItem);
+
+        closeModal('withdraw-modal');
+        showToast(`Penarikan Rp ${amount.toLocaleString('id-ID')} via ${selectedWithdrawMethod} diproses!`);
+    }
+
+    function saveProfile() {
+        const name = document.getElementById('input-prof-name').value.trim();
+        const pen = document.getElementById('input-prof-pen').value.trim();
+        if (name) document.getElementById('profile-name-display').innerText = name;
+        if (pen) document.getElementById('profile-pen-display').innerText = 'Nama Pena: ' + pen;
+        closeModal('edit-profile-modal');
+        showToast('Profil berhasil diperbarui!');
+    }
+</script>
+
+</body>
+</html>
